@@ -1,3 +1,4 @@
+import { isReservedWording } from '../../chief/certificate/reserved-wording';
 import { AppError } from '@documenso/lib/errors/app-error';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useEffect, useId, useRef, useState } from 'react';
@@ -95,6 +96,9 @@ export const SignatureStylePicker = ({ text, style, selectStyle, hasError }: Sig
 };
 
 export const renderSignaturePng = async (text: string, family: string, width = 1024, height = 448) => {
+  if (isReservedWording(text)) {
+    throw new AppError('SIGNATURE_RESERVED_WORDING');
+  }
   const faces = await document.fonts.load(`128px "${family}"`, text);
   if (!faces.length || faces.some((face) => face.status !== 'loaded')) {
     throw new AppError('SIGNATURE_FONT_UNAVAILABLE');
