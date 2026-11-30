@@ -15,6 +15,7 @@ import { UAParser } from 'ua-parser-js';
 import { renderSVG } from 'uqr';
 
 import { FLEET_PDF_LOGO_PATH } from '../../../../chief/branding';
+import { hashLine, renderFleetLine } from '../../../../chief/certificate/extras';
 import { NEXT_PUBLIC_WEBAPP_URL } from '../../constants/app';
 import { APP_I18N_OPTIONS } from '../../constants/i18n';
 import { getSignatureFontFamily } from '../../constants/pdf';
@@ -38,6 +39,7 @@ export type CertificateRecipient = {
     signature?: Pick<Signature, 'signatureImageAsBase64' | 'typedSignature'> | null;
   };
   authLevel: string;
+  fleetLine?: string | null;
   logs: {
     emailed: BaseAuditLog | null;
     sent: BaseAuditLog | null;
@@ -51,6 +53,7 @@ type GenerateCertificateOptions = {
   recipients: CertificateRecipient[];
   envelopeId: string;
   qrToken: string | null;
+  fleetHash?: string | null;
   hidePoweredBy: boolean;
   i18n: I18n;
   envelopeOwner: {
@@ -264,6 +267,10 @@ const renderColumnOne = (options: RenderColumnOptions) => {
     ...textFontStyling,
   });
   columnGroup.add(authValue);
+
+  if (recipient.fleetLine) {
+    columnGroup.add(renderFleetLine(Konva.Text, recipient.fleetLine, { ...textFontStyling, y: columnGroup.getClientRect().height + textSectionPadding, fontSize: textSm }));
+  }
 
   return columnGroup;
 };
@@ -720,6 +727,7 @@ export async function renderCertificate({
   recipients,
   envelopeId,
   qrToken,
+  fleetHash,
   i18n,
   envelopeOwner,
   pageWidth,
@@ -812,6 +820,7 @@ export async function renderCertificate({
       fill: textMutedForegroundLight,
     });
     page.add(footerText);
+    if (fleetHash) page.add(renderFleetLine(Konva.Text, hashLine(fleetHash), { x: margin, y: pageHeight - textXs - 26, fontSize: textXs }));
 
     page.add(group);
     stage.add(page);

@@ -6,6 +6,7 @@ import { FieldType } from '@prisma/client';
 import { prop, sortBy } from 'remeda';
 import { match } from 'ts-pattern';
 
+import { fleetCertificateExtras } from '../../../../chief/certificate/extras';
 import { ZSupportedLanguageCodeSchema } from '../../constants/i18n';
 import type { TDocumentAuditLogBaseSchema } from '../../types/document-audit-logs';
 import { extractDocumentAuthMethods } from '../../utils/document-auth';
@@ -55,6 +56,8 @@ export const generateCertificatePdf = async (options: GenerateCertificatePdfOpti
     locale: documentLanguage,
     messages,
   });
+
+  const extras = await fleetCertificateExtras(envelope, recipients, auditLogs);
 
   const payload = {
     recipients: recipients.map((recipient) => {
@@ -125,7 +128,8 @@ export const generateCertificatePdf = async (options: GenerateCertificatePdfOpti
         signingStatus: recipient.signingStatus,
         signatureField,
         rejectionReason: recipient.rejectionReason,
-        authLevel,
+        authLevel: extras.byRecipient[recipient.id]?.authLabel ?? authLevel,
+        fleetLine: extras.byRecipient[recipient.id]?.line ?? null,
         logs: {
           emailed: emailSent ?? null,
           sent: documentSent ?? null,
@@ -138,6 +142,7 @@ export const generateCertificatePdf = async (options: GenerateCertificatePdfOpti
     envelopeOwner,
     envelopeId: envelope.id,
     qrToken: null,
+    fleetHash: extras.documentSha256,
     hidePoweredBy: organisationClaim.flags.hidePoweredBy ?? false,
     pageWidth,
     pageHeight,
